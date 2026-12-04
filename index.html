@@ -101,9 +101,9 @@ const bump=n=>$('#bet').value=Math.max(1,+$('#bet').value+n);
 const BK='<button onclick="VIP?vip(true):hub()">← FLOOR</button>';
 const ld=()=>{try{const o=JSON.parse(ls('bbd_save')||'null');return o&&o.S&&o.S.v==2?o:null}catch(e){return null}},lg=()=>{try{return JSON.parse(ls('bbl')||'null')}catch(e){return null}};
 function sv(){if(!S||S.dead)return;ls('bbd_save',JSON.stringify({S,sh,bought,evt,at:scr=='shop'?'shop':atHome?'home':'hub'}))}
-function cont(){atHome=false;outdoors=false;lastRace='';const d=ld();if(!d){start();return}S=d.S;bj=vp=null;busy=0;$('#bar').style.display='block';say('');sh=d.sh||[];bought=d.bought||[];evt=d.evt||'';
+function cont(spawnAtHome=false){atHome=false;outdoors=false;lastRace='';const d=ld();if(!d){start();return}S=d.S;bj=vp=null;busy=0;$('#bar').style.display='block';say('');sh=d.sh||[];bought=d.bought||[];evt=d.evt||'';
 if(S.pend>0){const l=Math.min(S.bank,S.pend);S.bank-=l;S.rounds=Math.max(0,S.rounds-1);say('You walked out mid-hand. Bet lost: $'+l+'.','p');S.pend=0}
-if(S.bank<=0&&!S.paidToday){over(0,0);return}if(S.rounds<=0&&d.at!='shop'){endDay(1);return}d.at=='shop'?shopView():d.at=='home'?enterHome():hub()}
+if(S.bank<=0&&!S.paidToday){over(0,0);return}if(S.rounds<=0&&d.at!='shop'){endDay(1);return}spawnAtHome||d.at=='home'?enterHome():d.at=='shop'?shopView():hub()}
 function hud(){sv();$('#hud').innerHTML=`<span>💰 $${S.bank}</span><span>DEBT $${S.debt}</span><span>DAY ${S.day}</span><span>DUE TODAY $${Q()}</span><span>ROUNDS ${S.rounds}</span>${S.buff?'<span>🥃 BOOSTED</span>':''}<span style='color:${(S.heat||0)>=60?'#e07a7a':'#e8d9a8'}'>HEAT ${S.heat||0}</span>`}
 function getBet(mn=VIP?500:5){const b=Math.floor(+$('#bet').value);if(S.rounds<=0)return 0;if(!(b>=mn)){say('Minimum bet is $'+mn+'.','p');return 0}if(b>S.bank){say('You cannot afford that. Classic.','p');return 0}if(b>(VIP?50000:10000)){say('Table limit is $'+(VIP?'50,000':'10,000')+'.','p');return 0}S.pend=b;sv();return b}
 function resolve(b,ret,t){let p=ret-b;p=p>0?Math.round(p*S.win):-Math.round(-p*(1-S.ins));if(S.buff){p=p>0?Math.round(p*1.1):Math.round(p*.9);S.buff=0}if((S.heat||0)>=60&&p>0)p=Math.round(p*.9);S.bank+=p;S.rounds--;S.pend=0;S.heat=Math.max(0,Math.min(100,(S.heat||0)+(p>0?Math.min(18,Math.round(2+p/Math.max(b,1)*3)):-2)));let kick=0;if(S.heat>=100){kick=1;S.rounds=0;S.heat=75}say(`${t} ${p>0?'+$'+p:p<0?'-$'+-p:'$0'}`,p>0?'g':p<0?'p':'');p>0?winS():snd(120,.25);if(kick)say('Security escorts you out. Your day is over.','p');hud();if(S.bank<=0){busy=1;setTimeout(()=>{busy=0;over(0,0)},1500);return}if(S.rounds<=0){busy=1;setTimeout(()=>{busy=0;endDay(1)},1700)}}
@@ -201,8 +201,8 @@ const near=()=>{
 };
 const blk=(x,y)=>(atHome?homeFurniture:VIP?[...vipStations,...vipFurniture]:stations()).some(s=>!s.nb&&Math.abs(x-s.x)<s.w/2+8&&Math.abs(y-s.y)<s.h/2+8);
 let VW=640,VH=400,CAM={x:0,y:0,z:1};
-function hub(inVip=false){VIP=Number(inVip);scr='hub';hud();VW=Math.min(640,innerWidth-16);VH=VW<640?Math.max(280,Math.min(innerHeight-250,480)):400;M.innerHTML=`<canvas id='wc' width='${VW}' height='${VH}' style='width:${VW}px;max-width:100%;image-rendering:pixelated'></canvas>${atHome?'<button onclick="petQuan()">PET QUAN</button><button onclick="leaveHome()">GO OUTSIDE</button>':outdoors?'<div><button onclick="enterCasino()">CASINO</button><button onclick="clothingShop()">CLOTHING SHOP</button><button onclick="racecourse()">RACECOURSE</button><button onclick="sodaBar()">SODA BAR</button><button onclick="enterHome()">HOME</button></div><p id="street-boost" class="sm" hidden></p>':VIP?'<button onclick="leaveVip()">BACK TO CASINO FLOOR</button>':''}<p class='sm'>WASD / ARROWS or tap to walk · E, SPACE or tap a destination to use</p><p>Rounds left: ${S.rounds}</p>${MP.on&&!outdoors&&!VIP&&!atHome?`<p class='sm'>Room ${MP.code}</p><div id='mps' class='sm'></div><div>${['👍','😂','💸','😭'].map(e=>`<button onclick='emo(this.textContent)'>${e}</button>`).join('')}</div>`:''}`;const cv=$('#wc');cv.onclick=e=>{const r=cv.getBoundingClientRect(),sx=(e.clientX-r.left)*VW/r.width,sy=(e.clientY-r.top)*VH/r.height,x=CAM.x+sx/CAM.z,y=CAM.y+sy/CAM.z,n=near();if(n&&sy>VH-70){n.f();return}const s=stations().find(s=>Math.abs(x-s.x)<s.w/2&&Math.abs(y-s.y)<s.h/2);if(s){if(n===s){s.f();return}go=s;tg={x:s.x,y:Math.min(380,s.y+s.h/2+24)}}else{go=null;tg={x,y}}};cancelAnimationFrame(wl);let lt=performance.now();(function f(t){if(scr!='hub'||$('#wc')!==cv)return;const dt=Math.min(.05,(t-lt)/1000);lt=t;wstep(dt);wdraw(t);if(scr==='hub'&&$('#wc')===cv)wl=requestAnimationFrame(f)})(lt)}
-function wstep(dt){if(go&&near()===go){const s=go;go=null;tg=null;s.f();return}let dx=(kd.d||kd.ArrowRight?1:0)-(kd.a||kd.ArrowLeft?1:0),dy=(kd.s||kd.ArrowDown?1:0)-(kd.w||kd.ArrowUp?1:0);if(dx||dy){tg=null;go=null}else if(tg){const ex=tg.x-P.x,ey=tg.y-P.y,l=Math.hypot(ex,ey);if(l<4)tg=null;else{dx=ex/l;dy=ey/l}}if(dx||dy){P.d=Math.abs(dx)>Math.abs(dy)?(dx>0?3:2):(dy>0?0:1);P.w=(P.w||0)+dt*8}P.m=dx||dy?1:0;const speed=streetBoost()?.effect==='speed'?225:150;const l=Math.hypot(dx,dy)||1,nx=Math.max(14,Math.min(626,P.x+dx/l*speed*dt)),ny=Math.max(44,Math.min(384,P.y+dy/l*speed*dt));if(!blk(nx,P.y))P.x=nx;if(!blk(P.x,ny))P.y=ny;NP.forEach(n=>{n.x+=n.vx*dt;n.y+=n.vy*dt;if(n.x<120||n.x>520)n.vx*=-1;if(n.y<180||n.y>270)n.vy*=-1})}
+function hub(inVip=false){VIP=Number(inVip);scr='hub';hud();VW=Math.min(640,innerWidth-16);VH=VW<640?Math.max(280,Math.min(innerHeight-250,480)):400;M.innerHTML=`<canvas id='wc' width='${VW}' height='${VH}' style='width:${VW}px;max-width:100%;image-rendering:pixelated'></canvas>${atHome?`<button id="pet-quan" onclick="petQuan()" ${quanResting()?'disabled':''}>PET QUAN</button><button id="shoo-quan" onclick="shooQuan()" ${quanResting()?'disabled':''}>SHOO QUAN</button><button onclick="leaveHome()">GO OUTSIDE</button>`:outdoors?'<div><button onclick="enterCasino()">CASINO</button><button onclick="clothingShop()">CLOTHING SHOP</button><button onclick="racecourse()">RACECOURSE</button><button onclick="sodaBar()">SODA BAR</button><button onclick="enterHome()">HOME</button><button onclick="meetFinn()">FINN</button><button onclick="meetAndrian()">ANDRIAN</button></div><p id="street-boost" class="sm" hidden></p>':VIP?'<button onclick="leaveVip()">BACK TO CASINO FLOOR</button>':''}<p class='sm'>WASD / ARROWS or tap to walk · E, SPACE or tap a destination to use</p><p>Rounds left: ${S.rounds}</p>${MP.on&&multiplayerArea()?`<p class='sm'>Room ${MP.code}</p><button onclick='mpMenu()'>TEAM DEBT</button><div id='mps' class='sm'></div><div>${['👍','😂','💸','😭'].map(e=>`<button onclick='emo(this.textContent)'>${e}</button>`).join('')}</div>`:''}`;const cv=$('#wc');cv.onclick=e=>{const r=cv.getBoundingClientRect(),sx=(e.clientX-r.left)*VW/r.width,sy=(e.clientY-r.top)*VH/r.height,x=CAM.x+sx/CAM.z,y=CAM.y+sy/CAM.z,n=near();if(n&&sy>VH-70){n.f();return}const s=stations().find(s=>Math.abs(x-s.x)<s.w/2&&Math.abs(y-s.y)<s.h/2);if(s){if(n===s){s.f();return}go=s;tg={x:s.x,y:Math.min(380,s.y+s.h/2+24)}}else{go=null;tg={x,y}}};cancelAnimationFrame(wl);let lt=performance.now();(function f(t){if(scr!='hub'||$('#wc')!==cv)return;const dt=Math.min(.05,(t-lt)/1000);lt=t;wstep(dt);wdraw(t);if(scr==='hub'&&$('#wc')===cv)wl=requestAnimationFrame(f)})(lt)}
+function wstep(dt){if(outdoors)moveAndrian(dt);if(go&&near()===go){const s=go;go=null;tg=null;s.f();return}let dx=(kd.d||kd.ArrowRight?1:0)-(kd.a||kd.ArrowLeft?1:0),dy=(kd.s||kd.ArrowDown?1:0)-(kd.w||kd.ArrowUp?1:0);if(dx||dy){tg=null;go=null}else if(tg){const ex=tg.x-P.x,ey=tg.y-P.y,l=Math.hypot(ex,ey);if(l<4)tg=null;else{dx=ex/l;dy=ey/l}}if(dx||dy){P.d=Math.abs(dx)>Math.abs(dy)?(dx>0?3:2):(dy>0?0:1);P.w=(P.w||0)+dt*8}P.m=dx||dy?1:0;const speed=streetBoost()?.effect==='speed'?225:150;const l=Math.hypot(dx,dy)||1,nx=Math.max(14,Math.min(626,P.x+dx/l*speed*dt)),ny=Math.max(44,Math.min(384,P.y+dy/l*speed*dt));if(!blk(nx,P.y))P.x=nx;if(!blk(P.x,ny))P.y=ny;NP.forEach(n=>{n.x+=n.vx*dt;n.y+=n.vy*dt;if(n.x<120||n.x>520)n.vx*=-1;if(n.y<180||n.y>270)n.vy*=-1})}
 function per(g,x,y,c){g.fillStyle=c;g.fillRect(x-6,y-4,12,14);g.fillStyle='#f1c9a5';g.beginPath();g.arc(x,y-10,6,0,7);g.fill();g.fillStyle='#222';g.fillRect(x-6,y-17,12,5);g.fillRect(x-5,y+10,4,5);g.fillRect(x+1,y+10,4,5)}
 /* GBA-style pixel art */
 const PF='"Press Start 2P",monospace',PXR=(g,c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)},PP={h:'#d83a3a',s:'#2a8f5a',p:'#2a3a8a'};let BG;
@@ -238,8 +238,10 @@ if(!outdoors&&!VIP&&!atHome){const s3=ST[3];for(let k=0;k<3;k++)for(let j=0;j<6;
 const nr=near();if(nr&&!outdoors){g.strokeStyle='#ffd23f';g.lineWidth=3;g.strokeRect(nr.x-nr.w/2-2,nr.y-nr.h/2-2,nr.w+4,nr.h+4)}
 if(boost?.effect==='sparkle'&&P.m)drawSparkles(g,t);
 if(atHome && P.y>=quanStation.y)drawQuan(g,t);
-const L=[...(outdoors||VIP||atHome?[]:MPL(t)),{x:P.x,y:P.y,d:P.d||0,f:P.m?Math.floor(P.w||0)%2:2,p:VIP?{...outfit(),tie:'#e9c677'}:outfit(),nm:MP.on&&!outdoors&&!VIP&&!atHome?MP.name:'',e:MP.e&&Date.now()-MP.et<3500?MP.e:''},...(VIP?vipGuests:[]),...(outdoors||VIP||atHome?[]:NP).map(n=>({x:n.x,y:n.y,d:Math.abs(n.vx)>Math.abs(n.vy)?(n.vx>0?3:2):(n.vy>0?0:1),f:Math.floor(t/200+n.x)%2,p:{h:'#3a2a1a',s:n.c,p:'#2a3050'}}))].sort((a,b)=>a.y-b.y);L.forEach(o=>{sprO(g,o.x,o.y+6,o.d,o.f,o.p,2);if(o.nm){g.textAlign='center';g.font='8px '+PF;g.fillStyle='#000';g.fillText(o.nm,o.x+1,o.y-41);g.fillStyle='#fff3c0';g.fillText(o.nm,o.x,o.y-42)}if(o.e){g.font='18px serif';g.fillText(o.e,o.x,o.y-58)}});
+if(outdoors && P.y>=finnStation.y)drawFinn(g,finnStation.x,finnStation.y);
+const L=[...MPL(),...(outdoors?[{x:andrianStation.x,y:andrianStation.y,d:andrianDirection,f:S.andrianHelped?Math.floor(andrianWalk*7)%2:2,p:andrianClothes,nm:'Andrian',flag:S.andrianHelped}]:[]),{x:P.x,y:P.y,d:P.d||0,f:P.m?Math.floor(P.w||0)%2:2,p:VIP?{...outfit(),tie:'#e9c677'}:outfit(),nm:MP.on&&multiplayerArea()?MP.name:'',e:MP.e&&Date.now()-MP.et<3500?MP.e:''},...(VIP?vipGuests:[]),...(outdoors||VIP||atHome?[]:NP).map(n=>({x:n.x,y:n.y,d:Math.abs(n.vx)>Math.abs(n.vy)?(n.vx>0?3:2):(n.vy>0?0:1),f:Math.floor(t/200+n.x)%2,p:{h:'#3a2a1a',s:n.c,p:'#2a3050'}}))].sort((a,b)=>a.y-b.y);L.forEach(o=>{sprO(g,o.x,o.y+6,o.d,o.f,o.p,2);if(o.flag)drawAndrianWave(g,o.x,o.y,t);if(o.nm){g.textAlign='center';g.font='8px '+PF;g.fillStyle='#000';g.fillText(o.nm,o.x+1,o.y-41);g.fillStyle='#fff3c0';g.fillText(o.nm,o.x,o.y-42)}if(o.e){g.font='18px serif';g.fillText(o.e,o.x,o.y-58)}});
 if(atHome && P.y<quanStation.y)drawQuan(g,t);
+if(outdoors && P.y<finnStation.y)drawFinn(g,finnStation.x,finnStation.y);
 g.restore();const oy=VH-64;if(nr){PXR(g,'#2a2a4a',8,oy,VW-16,56);PXR(g,'#fff',12,oy+4,VW-24,48);PXR(g,'#c0c8e8',12,oy+4,VW-24,3);g.textAlign='left';g.fillStyle='#222';g.font='12px '+PF;g.fillText(nr.n,26,oy+26);g.font='8px '+PF;g.fillStyle='#c0342c';g.fillText('Press E or tap here',26,oy+44)}}
 function wdrawOld(t){const cv=$('#wc');if(!cv)return;const g=cv.getContext('2d');for(let i=0;i<16;i++)for(let j=0;j<10;j++){g.fillStyle=(i+j)%2?'#1a0f2e':'#221338';g.fillRect(i*40,j*40,40,40)}g.fillStyle='#2b0f3f';g.fillRect(0,0,640,32);g.textAlign='center';g.font='12px "Press Start 2P",monospace';g.fillStyle=(t/400|0)%11?'#ff2fa8':'#7a2a5e';g.fillText('BLING BLING DEBT',320,22);const nr=near();ST.forEach(s=>{g.fillStyle=s.c;g.fillRect(s.x-s.w/2,s.y-s.h/2,s.w,s.h);g.lineWidth=3;g.strokeStyle=s==nr?'#ffd23f':'#000';g.strokeRect(s.x-s.w/2,s.y-s.h/2,s.w,s.h);g.font='20px serif';g.fillText(s.e,s.x,s.y+7);g.font='7px "Press Start 2P",monospace';g.fillStyle='#e8e0ff';g.fillText(s.n,s.x,s.y-s.h/2-5)});NP.forEach(n=>per(g,n.x,n.y,n.c));per(g,P.x,P.y,'#ff2fa8');if(nr){g.fillStyle='rgba(0,0,0,.75)';g.fillRect(120,372,400,24);g.fillStyle='#ffd23f';g.font='9px "Press Start 2P",monospace';g.fillText('E: '+nr.n,320,389)}}
 addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'||scr!='hub')return;kd[e.key]=1;kd[e.key.toLowerCase()]=1;if(e.key=='e'||e.key==' '){const n=near();n&&n.f()}if(e.key.startsWith('Arrow')||e.key==' ')e.preventDefault()});
@@ -517,7 +519,49 @@ function spOld(){if(busy)return;const b=getBet();if(!b)return;busy=1;let i=0;con
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const MP={on:0,host:0,name:'Player',id:'',peer:null,conns:[],RP:{},D:{},hc:null,code:'',e:'',et:0},MPC=[{h:'#e8c860',s:'#8a1c2c'},{h:'#4fd0a0',s:'#2a4a7a'},{h:'#c79aff',s:'#3a3a3a'},{h:'#ff9a3c',s:'#1c5a4a'},{h:'#ffffff',s:'#7a1c5a'},{h:'#7ad0ff',s:'#5a3a1a'}];
 function emo(e){MP.e=String(e).slice(0,2);MP.et=Date.now()}
-function MPL(t){if(!MP.on)return[];const o=[];for(const id in MP.RP){const s=MP.RP[id];if(id==MP.id||!s||!s.h)continue;const d=MP.D[id]||(MP.D[id]={x:+s.x||0,y:+s.y||0});d.x+=((+s.x||0)-d.x)*.3;d.y+=((+s.y||0)-d.y)*.3;let k=0;for(const ch of id)k+=ch.charCodeAt(0);const c=MPC[k%MPC.length];o.push({x:d.x,y:d.y,d:s.d|0,f:s.m?Math.floor(+s.w||0)%2:2,p:{h:c.h,s:c.s,p:'#2a3050'},nm:String(s.n||'').slice(0,12),e:s.e?String(s.e).slice(0,2):''})}return o}
+function multiplayerArea(){
+  if(scr!=='hub'||VIP)return '';
+  if(atHome)return 'home';
+  return outdoors?'street':'casino';
+}
+
+function peerArea(state){
+  if(state.area==='home'||state.area==='street'||state.area==='casino')return state.area;
+  return state.h?'casino':'';
+}
+
+function MPL(){
+  const area=multiplayerArea();
+  if(!MP.on||!area)return [];
+  const players=[];
+  for(const [id,state] of Object.entries(MP.RP)){
+    if(id===MP.id||!state||peerArea(state)!==area){
+      delete MP.D[id];
+      continue;
+    }
+    const x=Number(state.x)||0,y=Number(state.y)||0;
+    let smooth=MP.D[id];
+    if(!smooth||smooth.area!==area){
+      smooth=MP.D[id]={x,y,area};
+    }
+    smooth.x+=(x-smooth.x)*.3;
+    smooth.y+=(y-smooth.y)*.3;
+    let paletteIndex=0;
+    for(const char of id)paletteIndex+=char.charCodeAt(0);
+    const palette=MPC[paletteIndex%MPC.length];
+    players.push({x:smooth.x,y:smooth.y,d:state.d|0,
+      f:state.m?Math.floor(Number(state.w)||0)%2:2,
+      p:{h:palette.h,s:palette.s,p:'#2a3050'},
+      nm:String(state.n||'').slice(0,12),e:String(state.e||'').slice(0,2)});
+  }
+  return players;
+}
+
+function spawnInRoomHouse(){
+  if(S&&!S.dead)enterHome();
+  else if(ld())cont(true);
+  else start();
+}
 let roomListing = null;
 let roomHeartbeat = 0;
 let hostedRoom = null;
@@ -565,38 +609,250 @@ addEventListener('pageshow',event=>{
   if(event.persisted&&MP.on&&MP.host&&!roomListing)startRoomListing();
 });
 
-function mpMenu(msg){scr='mp';M.innerHTML=`<h2>MULTIPLAYER</h2><p class='sm'>Play in one shared casino. Everyone keeps their own bankroll. You can see each other walk around and race to clear the debt.</p>${MP.on?`<p class='g'>In room ${hostedRoom?.name?esc(hostedRoom.name)+' · ':''}${MP.code}</p>`:''}<div>NAME <input id='mpn' value='${esc(MP.name)}' maxlength='12' style='width:160px'></div><section class="it"><label for="room-name">Room name</label>
+const crewSymbols=['A','B','C','D'];
+const crewReward=1000;
+const crew=new Map();
+let crewPeak=1, crewPaid=0, crewStarterLeft=1000, crewView=null, crewTimer=0;
+
+function resetCrew(){
+  crew.clear();
+  crewPeak=1;
+  crewPaid=0;
+  crewStarterLeft=1000;
+  crewView=null;
+  clearTimeout(crewTimer);
+}
+
+function crewTarget(size){
+  return 10000+5000*(size-1)+1000*(size-1)*(size-2)/2;
+}
+
+function splitCrewStarter(){
+  if(!crew.size)return;
+  const base=Math.floor(crewStarterLeft/crew.size);
+  let remainder=crewStarterLeft%crew.size;
+  for(const member of crew.values()){
+    member.starter=base+Number(remainder>0);
+    remainder--;
+  }
+}
+function crewPacket(id){
+  const member=crew.get(id);
+  return {goal:crewTarget(crewPeak),paid:crewPaid,players:crew.size,peak:crewPeak,
+    personal:member?.paid||0,starter:member?.starter||0};
+}
+
+function crewUpdate(){
+  crewView=crewPacket(MP.id);
+  drawCrewLedger();
+  for(const link of MP.conns){
+    if(link.open)link.send({t:'crew',v:crewPacket(link.peer)});
+  }
+}
+
+function crewAdd(id){
+  if(crew.has(id))return;
+  crew.set(id,{paid:0,starter:0,task:null,next:0});
+  splitCrewStarter();
+  if(crewPaid<crewTarget(crewPeak))crewPeak=Math.max(crewPeak,crew.size);
+  crewUpdate();
+}
+
+function crewAction(id,data,reply){
+  const member=crew.get(id);
+  if(!member||!data||crewPaid>=crewTarget(crewPeak))return;
+  if(data.action==='pay-starter'){
+    const amount=Math.min(member.starter,crewTarget(crewPeak)-crewPaid);
+    if(!amount)return;
+    member.starter-=amount;
+    crewStarterLeft-=amount;
+    member.paid+=amount;
+    crewPaid+=amount;
+    crewUpdate();
+    return;
+  }
+  const now=Date.now();
+  if(data.action==='request'){
+    if(now<member.next)return;
+    if(!member.task||now>member.task.until){
+      const length=Math.min(9,4+crewPeak);
+      member.task={id:crypto.randomUUID(),sequence:Array.from({length},()=>crewSymbols[Math.floor(Math.random()*4)]).join(''),until:now+45000};
+    }
+    reply({t:'crew-task',v:{id:member.task.id,sequence:member.task.sequence}});
+    return;
+  }
+  const task=member.task;
+  if(data.action!=='submit'||!task||data.id!==task.id)return;
+  member.task=null;
+  member.next=now+1500;
+  const correct=now<=task.until&&data.guess===task.sequence;
+  const credit=correct?Math.min(crewReward,crewTarget(crewPeak)-crewPaid):0;
+  if(credit){
+    crewPaid+=credit;
+    member.paid+=credit;
+    crewUpdate();
+  }
+  reply({t:'crew-result',v:correct?'Correct. $'+credit.toLocaleString()+' paid toward team debt.':'That sequence didn’t match. Try another after a moment.'});
+}
+
+function sendCrewAction(data){
+  if(MP.host)crewAction(MP.id,data,receiveCrewMessage);
+  else if(MP.hc?.open)MP.hc.send({t:'crew-action',v:data});
+}
+
+function receiveCrewMessage(data){
+  if(data.t==='crew'){crewView=data.v;drawCrewLedger()}
+  if(data.t==='crew-result'){
+    const panel=$('#crew-task');
+    if(panel)panel.textContent=data.v;
+  }
+  if(data.t!=='crew-task'||!$('#crew-task'))return;
+  const {id,sequence}=data.v;
+  const panel=$('#crew-task');
+  clearTimeout(crewTimer);
+  panel.textContent='Memorize: '+sequence.split('').join(' ');
+  crewTimer=setTimeout(()=>{
+    if(!panel.isConnected)return;
+    panel.innerHTML='<form><label>Enter the sequence <input autocomplete="off" maxlength="9" required style="width:140px"></label> <button>SUBMIT</button></form>';
+    panel.querySelector('form').onsubmit=event=>{
+      event.preventDefault();
+      const guess=panel.querySelector('input').value.toUpperCase().replace(/\s/g,'');
+      panel.textContent='Checking…';
+      sendCrewAction({action:'submit',id,guess});
+    };
+  },3200);
+}
+
+function drawCrewLedger(){
+  const ledger=$('#crew-ledger');
+  if(!ledger)return;
+  if(!crewView){ledger.textContent='Waiting for the team ledger…';return}
+  const {goal,paid,players,peak,personal,starter}=crewView;
+  ledger.textContent=paid>=goal?'TEAM DEBT CLEARED!':
+    '$'+(goal-paid).toLocaleString()+' left of $'+goal.toLocaleString()+' · '+players+' online · '+peak+' peak';
+  $('#crew-personal').textContent='Your contribution: $'+personal.toLocaleString();
+  $('#crew-request').disabled=paid>=goal;
+  const starterButton=$('#crew-pay-starter');
+  starterButton.textContent='PAY YOUR STARTING SHARE · $'+starter.toLocaleString();
+  starterButton.disabled=paid>=goal||!starter;
+}
+
+function mpMenu(msg){scr='mp';M.innerHTML=`<h2>MULTIPLAYER</h2><p class='sm'>Work together to clear one team debt by completing ledger checks.</p>${MP.on?`<p class='g'>In room ${hostedRoom?.name?esc(hostedRoom.name)+' · ':''}${MP.code}</p>`:''}<div>NAME <input id='mpn' value='${esc(MP.name)}' maxlength='12' style='width:160px'></div><section class="it"><label for="room-name">Room name</label>
 <input id="room-name" maxlength="24" placeholder="My room" style="width:160px">
 <input id="room-public" type="checkbox" hidden disabled>
-<div><button onclick='mpGo(1)'>CREATE ROOM</button></div></section><div><label for='mpc'>4-DIGIT CODE</label> <input id='mpc' type='text' inputmode='numeric' pattern='[0-9]{4}' autocomplete='off' style='width:90px' oninput='this.value=this.value.replace(/[^0-9]/g,"").slice(0,4)'> <button onclick='mpGo(0)'>JOIN</button></div><section class="it"><h2>PUBLIC ROOMS</h2>
+<div><button onclick='mpGo(1)'>CREATE ROOM</button></div></section><div><label for='mpc'>4-DIGIT CODE</label> <input id='mpc' type='text' inputmode='numeric' pattern='[0-9]{4}' autocomplete='off' style='width:90px' oninput='this.value=this.value.replace(/[^0-9]/g,"").slice(0,4)'> <button onclick='mpGo(0)'>JOIN</button></div>${MP.on?`<section class="it"><h2>TEAM DEBT</h2>
+<p id="crew-ledger"></p><p id="crew-personal"></p>
+<p class="sm">The team shares $1,000 in starting credit. Any unspent credit is split among connected players when the team changes.</p>
+<button id="crew-pay-starter" disabled onclick="sendCrewAction({action:'pay-starter'})">PAY YOUR STARTING SHARE</button>
+<p class="sm">Complete memory checks to earn $1,000 for the team. Bigger teams get longer sequences and more debt.</p>
+<button id="crew-request" onclick="sendCrewAction({action:'request'})">START LEDGER CHECK</button>
+<div id="crew-task" aria-live="polite"></div></section>`:''}
+<section class="it"><h2>PUBLIC ROOMS</h2>
 <div id="public-rooms">Looking for rooms…</div>
 </section>
-<p id='mpm' role="status" class='sm'>${esc(msg||'')}</p><div>${MP.on?`<button onclick='mpOff()'>LEAVE ROOM</button>`:''}${S&&!S.dead?`<button onclick='hub()'>BACK TO CASINO</button>`:`<button onclick='intro()'>BACK</button>`}</div>`;refreshRooms()}
-function mpGo(h,roomCode){MP.name=String($('#mpn').value||'Player').slice(0,12);const cd=roomCode??$('#mpc').value.trim();const details={name:$('#room-name').value.trim()||'My room',visible:$('#room-public').checked};if(!h&&!/^[0-9]{4}$/.test(cd)){$('#mpm').textContent='Enter the 4-digit room code.';$('#mpc').focus();return}if(typeof Peer=='undefined'){mpMenu('The connection library did not load. Check your internet and try again.');return}if(MP.on)mpOff('');hostedRoom=h?details:null;mpMenu('Connecting...');h?mpHost():mpJoin(cd)}
-function mpHost(retries=0){const code=String(Math.floor(Math.random()*10000)).padStart(4,'0'),p=new Peer('bbd-'+code);MP.peer=p;p.on('open',id=>{MP.on=1;MP.host=1;MP.id=id;MP.code=code;MP.RP={};MP.conns=[];mpMenu('Room created. Code: '+code+'. '+(hostedRoom?.visible?'Public room.':'Share the code to invite someone.'));startRoomListing()});p.on('error',e=>{if(e.type=='unavailable-id'&&retries<4){p.destroy();mpHost(retries+1);return}mpOff('Could not create a room: '+e.type)});
-p.on('connection',c=>{if(MP.conns.length>=5){c.close();return}MP.conns.push(c);c.on('data',d=>{try{if(d&&d.t=='st'&&d.s){const s=d.s;MP.RP[c.peer]={n:String(s.n||'Player').slice(0,12),x:Math.max(0,Math.min(640,+s.x||0)),y:Math.max(0,Math.min(400,+s.y||0)),d:s.d|0,m:s.m|0,w:+s.w||0,b:+s.b||0,db:+s.db||0,dy:+s.dy||0,h:s.h?1:0,e:String(s.e||'').slice(0,2),rt:Date.now()}}}catch(x){}});c.on('close',()=>{delete MP.RP[c.peer];MP.conns=MP.conns.filter(z=>z!=c)})})}
-function mpJoin(code){code=String(code).trim();if(!/^[0-9]{4}$/.test(code)){mpMenu('Enter the 4-digit room code.');return}const p=new Peer();MP.peer=p;p.on('open',id=>{MP.id=id;const c=p.connect('bbd-'+code),to=setTimeout(()=>{if(MP.peer===p&&!MP.on)mpOff('The connection timed out. Try joining again.')},8000);c.on('open',()=>{clearTimeout(to);MP.on=1;MP.host=0;MP.hc=c;MP.code=code;MP.RP={};MP.lr=Date.now();mpMenu('Joined room '+code+'. Go back to the casino and play.')});c.on('data',d=>{if(d&&d.t=='ro'&&d.p&&typeof d.p=='object'){MP.RP=d.p;MP.lr=Date.now()}});c.on('close',()=>{if(MP.peer===p)mpOff('The host left the room.')})});p.on('error',e=>{if(MP.peer!==p)return;mpOff(e.type==='peer-unavailable'?'Room not found. Refresh the list or check the code.':'Could not join: '+e.type)})}
-function mpOff(msg){stopRoomListing();hostedRoom=null;const peer=MP.peer;MP.peer=null;try{peer&&peer.destroy()}catch(e){}MP.on=0;MP.host=0;MP.conns=[];MP.RP={};MP.D={};MP.hc=null;MP.peer=null;MP.code='';if(scr=='mp'||msg)mpMenu(msg||'')}
-let mpn=0;setInterval(()=>{if(!MP.on)return;mpn++;const s={n:MP.name,x:P.x,y:P.y,d:P.d||0,m:P.m||0,w:P.w||0,b:S?S.bank:0,db:S?S.debt:0,dy:S?S.day:0,h:scr=='hub'&&!outdoors&&!VIP&&!atHome?1:0,e:MP.e&&Date.now()-MP.et<3500?MP.e:''};
+<p id='mpm' role="status" class='sm'>${esc(msg||'')}</p><div>${MP.on?`<button onclick='mpOff()'>LEAVE ROOM</button>`:''}${S&&!S.dead?`<button onclick='hub()'>BACK TO GAME</button>`:`<button onclick='intro()'>BACK</button>`}</div>`;drawCrewLedger();refreshRooms()}
+function mpGo(h,roomCode){MP.name=String($('#mpn').value||'Player').slice(0,12);const cd=roomCode??$('#mpc').value.trim();const details={name:$('#room-name').value.trim()||'My room',visible:$('#room-public').checked};if(!h&&!/^[0-9]{4}$/.test(cd)){$('#mpm').textContent='Enter the 4-digit room code.';$('#mpc').focus();return}if(typeof Peer=='undefined'){mpMenu('The connection library did not load. Check your internet and try again.');return}if(MP.peer)mpOff('');hostedRoom=h?details:null;mpMenu('Connecting...');h?mpHost():mpJoin(cd)}
+function mpHost(retries=0){const code=String(Math.floor(Math.random()*10000)).padStart(4,'0'),p=new Peer('bbd-'+code);MP.peer=p;p.on('open',id=>{if(MP.peer!==p)return;MP.on=1;MP.host=1;MP.id=id;MP.code=code;MP.RP={};MP.conns=[];resetCrew();crewAdd(MP.id);spawnInRoomHouse();startRoomListing()});p.on('error',e=>{if(MP.peer!==p)return;if(e.type=='unavailable-id'&&retries<4){p.destroy();mpHost(retries+1);return}mpOff('Could not create a room: '+e.type)});
+p.on('connection',c=>{if(MP.conns.length>=5){c.close();return}MP.conns.push(c);c.on('open',()=>crewAdd(c.peer));c.on('data',d=>{try{if(d?.t==='crew-action'){crewAction(c.peer,d.v,message=>c.send(message));return}if(d&&d.t=='st'&&d.s){const s=d.s;MP.RP[c.peer]={n:String(s.n||'Player').slice(0,12),x:Math.max(0,Math.min(640,+s.x||0)),y:Math.max(0,Math.min(400,+s.y||0)),d:s.d|0,m:s.m|0,w:+s.w||0,b:+s.b||0,db:+s.db||0,dy:+s.dy||0,h:s.h?1:0,area:peerArea(s),e:String(s.e||'').slice(0,2),rt:Date.now()}}}catch(x){}});c.on('close',()=>{delete MP.RP[c.peer];MP.conns=MP.conns.filter(z=>z!=c);if(crew.delete(c.peer)&&MP.on&&MP.host){splitCrewStarter();crewUpdate()}})})}
+function mpJoin(code){code=String(code).trim();if(!/^[0-9]{4}$/.test(code)){mpMenu('Enter the 4-digit room code.');return}const p=new Peer();MP.peer=p;p.on('open',id=>{if(MP.peer!==p)return;MP.id=id;const c=p.connect('bbd-'+code),to=setTimeout(()=>{if(MP.peer===p&&!MP.on)mpOff('The connection timed out. Try joining again.')},8000);c.on('open',()=>{clearTimeout(to);if(MP.peer!==p){c.close();return}MP.on=1;MP.host=0;MP.hc=c;MP.code=code;MP.RP={};MP.lr=Date.now();spawnInRoomHouse()});c.on('data',d=>{if(MP.peer!==p)return;if(d?.t?.startsWith('crew'))receiveCrewMessage(d);if(d&&d.t=='ro'&&d.p&&typeof d.p=='object'){MP.RP=d.p;MP.lr=Date.now()}});c.on('close',()=>{if(MP.peer===p)mpOff('The host left the room.')})});p.on('error',e=>{if(MP.peer!==p)return;mpOff(e.type==='peer-unavailable'?'Room not found. Refresh the list or check the code.':'Could not join: '+e.type)})}
+function mpOff(msg){MP.on=0;stopRoomListing();hostedRoom=null;const peer=MP.peer;MP.peer=null;try{peer&&peer.destroy()}catch(e){}MP.on=0;MP.host=0;MP.conns=[];MP.RP={};MP.D={};MP.hc=null;MP.peer=null;MP.code='';resetCrew();if(scr=='mp'||msg)mpMenu(msg||'')}
+let mpn=0;setInterval(()=>{if(!MP.on)return;mpn++;const s={n:MP.name,x:P.x,y:P.y,d:P.d||0,m:P.m||0,w:P.w||0,b:S?S.bank:0,db:S?S.debt:0,dy:S?S.day:0,h:multiplayerArea()==='casino'?1:0,area:multiplayerArea(),e:MP.e&&Date.now()-MP.et<3500?MP.e:''};
 if(MP.host){s.rt=Date.now();MP.RP[MP.id]=s;for(const id in MP.RP)if(Date.now()-MP.RP[id].rt>6000)delete MP.RP[id];MP.conns.forEach(c=>{try{c.open&&c.send({t:'ro',p:MP.RP})}catch(e){}})}else if(MP.hc&&MP.hc.open){if(Date.now()-MP.lr>8000){mpOff('Lost connection to the host.');return}try{MP.hc.send({t:'st',s})}catch(e){}}
-if(mpn%10==0&&scr=='hub'&&!outdoors){const el=$('#mps');el&&(el.innerHTML=Object.entries(MP.RP).sort((a,b)=>(+a[1].db||0)-(+b[1].db||0)).map(([id,s])=>esc(String(s.n||'Player').slice(0,12))+(id==MP.id?' (you)':'')+': day '+(s.dy|0)+' \u00b7 $'+(+s.b|0)+' \u00b7 debt $'+(+s.db|0)).join('<br>'))}},100);
+if(mpn%10==0&&multiplayerArea()){const el=$('#mps');el&&(el.innerHTML=Object.entries(MP.RP).sort((a,b)=>(+a[1].db||0)-(+b[1].db||0)).map(([id,s])=>esc(String(s.n||'Player').slice(0,12))+(id==MP.id?' (you)':'')+': day '+(s.dy|0)+' \u00b7 $'+(+s.b|0)+' \u00b7 debt $'+(+s.db|0)).join('<br>'))}},100);
 /* start */
 function start(){outdoors=false;lastRace='';S={v:2,bank:1000,debt:10000,day:1,rounds:10,win:1,ins:0,extra:0,qm:1,peg:0,bjb:1.5,own:{}};bj=vp=null;busy=0;$('#bar').style.display='block';say('');enterHome()}
 function intro(){$('#hud').innerHTML='';const sd=ld(),lr=lg();M.innerHTML=`<h1>BLING BLING DEBT</h1><p>You owe $10,000. Clear your debt one day at a time. You start at home. Step outside to explore the district.</p><p class="sm">Each day you get 10 rounds to grow your bankroll, then you pay the quota. Miss it and you are bankrupt. Between days, spend your winnings on upgrades in the back room. Clear the whole debt to win. Win too much and security takes notice (watch your HEAT).</p><p class="sm">Fake money only. No real gambling here.</p><p class="sm">Version 10 (Dec 3)</p>${sd?`<button onclick="cont()">CONTINUE · DAY ${sd.S.day} · $${sd.S.bank}</button>`:''}<button onclick="start()">${sd?'NEW GAME':'START'}</button><button onclick="mpMenu()">MULTIPLAYER</button>${MP.on?`<p class="g">In room ${MP.code}</p>`:''}<p class="sm">Best run: ${+ls('bbd')||0} days${lr?' · Last run: '+lr.d+' days ('+(lr.w?'debt cleared':'bankrupt')+')':''}</p>`}
 // The street uses the casino's movement, camera and interaction controls.
-const quanStation = {n:'PET QUAN',x:182,y:284,w:56,h:34,nb:1,f:petQuan};
+const quanFloor = {x:210,y:238};
+const quanBed = {x:182,y:284};
+const quanStation = {n:'PET QUAN',...quanFloor,w:56,h:34,nb:1,f:petQuan};
+const quanScareLimit = 15;
 let quanPettedAt = -Infinity;
+let quanStartledAt = -Infinity;
+
+function quanResting() {
+  return S.quanScareDay===S.day && S.quanScares>=quanScareLimit;
+}
+
+function updateQuanSpot() {
+  const resting=quanResting();
+  Object.assign(quanStation,resting?quanBed:quanFloor,{n:resting?'QUAN IS RESTING':'PET QUAN'});
+}
+
+function shooQuan() {
+  if(!atHome || scr!=='hub' || quanResting())return;
+  if(S.quanScareDay!==S.day){
+    S.quanScareDay=S.day;
+    S.quanScares=0;
+  }
+  S.quanScares++;
+  quanPettedAt=-Infinity;
+  quanStartledAt=performance.now();
+  sv();
+  if(quanResting()){
+    updateQuanSpot();
+    $('#pet-quan').disabled=true;
+    $('#shoo-quan').disabled=true;
+    say('Quan retreats to his bed. He needs space until tomorrow.');
+    return;
+  }
+  say('Quan startles and steps back.');
+}
+
+let quanYipUntil = 0;
+function playQuanYips() {
+  if (mute) return;
+  try {
+    AC = AC || new AudioContext();
+    const now = AC.currentTime;
+    if (now < quanYipUntil) return;
+    if (AC.state === 'suspended') AC.resume().catch(() => {});
+    for (const [delay, pitch] of [[0, 360], [.145, 430]]) {
+      const at = now + delay;
+      const voice = AC.createOscillator();
+      const filter = AC.createBiquadFilter();
+      const envelope = AC.createGain();
+      voice.type = 'sawtooth';
+      voice.frequency.setValueAtTime(pitch * .78, at);
+      voice.frequency.exponentialRampToValueAtTime(pitch * 1.45, at + .028);
+      voice.frequency.exponentialRampToValueAtTime(pitch * .75, at + .115);
+      filter.type = 'lowpass';
+      filter.frequency.value = 1450;
+      envelope.gain.setValueAtTime(.001, at);
+      envelope.gain.exponentialRampToValueAtTime(.065, at + .015);
+      envelope.gain.exponentialRampToValueAtTime(.001, at + .12);
+      voice.connect(filter);
+      filter.connect(envelope);
+      envelope.connect(AC.destination);
+      voice.start(at);
+      voice.stop(at + .13);
+    }
+    quanYipUntil = now + .28;
+  } catch {
+    // Petting still works if the browser does not support audio.
+  }
+}
 
 function petQuan() {
-  if(!atHome) return;
+  if(!atHome)return;
+  if(quanResting()){
+    say('Quan is resting. Give him space until tomorrow.');
+    return;
+  }
   quanPettedAt=performance.now();
   say('Quan wags his tail and leans into your hand.','g');
+  playQuanYips();
 }
 
 function drawQuan(g,time) {
-  const {x,y} = quanStation;
-  const happy=time-quanPettedAt<1800;
-  const wag=Math.floor(time/(happy?72:170))%3;
+  const resting=quanResting();
+  const elapsed=Math.max(0,time-quanStartledAt);
+  const journey=resting ? Math.max(0,1-elapsed/450) : 0;
+  const hop=!resting && elapsed<350 ? Math.round(5*Math.sin(Math.PI*elapsed/350)) : 0;
+  const x=quanStation.x+Math.round((quanFloor.x-quanBed.x)*journey)-hop;
+  const y=quanStation.y+Math.round((quanFloor.y-quanBed.y)*journey)-hop;
+  const happy=!resting && time-quanPettedAt<1800;
+  const wag=resting?0:Math.floor(time/(happy?72:170))%3;
   const b=(color,dx,dy,w,h)=>PXR(g,color,x+dx,y+dy,w,h);
   b('#936047',-24,3,50,6);
   b('#f4ad70',-22,0,45,6);
@@ -618,7 +874,7 @@ function drawQuan(g,time) {
   b('#fdd7a0',17,-15,10,9);
   b('#f9ebce',18,-13,9,6);
   b('#3e2d30',24,-15,4,4);
-  b('#3e2d30',16,-17,2,2);
+  b('#3e2d30',16,-17,resting?3:2,resting?1:2);
   if(happy) {
     const lift=Math.floor((time-quanPettedAt)/125);
     b('#ff738b',-4,-31-lift,4,4);
@@ -643,11 +899,13 @@ const homeFurniture = [
 
 function enterHome() {
   say('');
-  quanPettedAt=-Infinity;
+  quanPettedAt=quanStartledAt=-Infinity;
+  updateQuanSpot();
+  if(quanResting())say('Quan is resting. Give him space until tomorrow.');
   atHome = true;
   outdoors = false;
   go = tg = null;
-  Object.assign(P,{x:260,y:199,d:0});
+  Object.assign(P,{x:MP.on&&!MP.host?370:260,y:199,d:0,m:0});
   hub();
 }
 
@@ -656,7 +914,7 @@ function leaveHome() {
   atHome = false;
   outdoors = true;
   go = tg = null;
-  Object.assign(P,{x:320,y:169,d:0});
+  Object.assign(P,{x:MP.on?(MP.host?300:340):320,y:169,d:0,m:0});
   hub();
 }
 
@@ -773,13 +1031,254 @@ function homeBackground() {
   return c;
 }
 
+const finnStation={n:'FINN',x:464,y:335,w:60,h:62,nb:1,f:meetFinn};
+const finnEntry=150;
+const finnTarget=40;
+const finnDuration=5000;
+
+function drawFinn(g,x,y) {
+  const pixel=(ink,dx,dy,w,h)=>PXR(g,ink,x+dx,y+dy,w,h);
+  pixel('#214a3970',-23,0,46,6);
+  pixel('#43354a',-13,-16,26,17);
+  pixel('#5e4662',-11,-14,22,11);
+  pixel('#352735',-13,-3,11,5);
+  pixel('#352735',2,-3,11,5);
+  pixel('#693e40',-24,-33,48,16);
+  pixel('#efad75',-22,-31,44,12);
+  pixel('#ffd099',-21,-30,10,4);
+  pixel('#d48a61',12,-23,9,4);
+  pixel('#44334e',-14,-35,28,20);
+  pixel('#3c8077',-12,-33,24,16);
+  pixel('#67aa90',-9,-32,18,3);
+  pixel('#714747',-10,-50,20,17);
+  pixel('#f6b785',-8,-48,16,14);
+  pixel('#976435',-11,-53,22,9);
+  pixel('#efc15c',-10,-54,20,7);
+  pixel('#fff08b',-7,-56,14,4);
+  pixel('#e6a047',7,-50,4,7);
+  pixel('#3b3035',-5,-43,2,2);
+  pixel('#3b3035',4,-43,2,2);
+  pixel('#a7574d',-3,-38,7,1);
+}
+
+function paintArmWrestle(canvas,lean=0) {
+  const g=canvas.getContext('2d');
+  const b=(ink,x,y,w,h)=>PXR(g,ink,x,y,w,h);
+  b('#473347',0,0,304,125);
+  for(let x=0;x<304;x+=18)b('#563c52',x,0,2,78);
+  b('#735049',0,77,304,48);
+  b('#a87158',0,77,304,3);
+  drawFinn(g,225,98);
+  sprO(g,73,94,3,2,outfit(),2);
+  b('#39283e',98,87,108,12);
+  b('#bd8159',96,81,112,12);
+  b('#f0ba79',96,81,112,3);
+  b('#573844',106,95,8,26);
+  b('#573844',190,95,8,26);
+  const handX=Math.round(152+lean*23);
+  const handY=Math.round(56+Math.abs(lean)*19);
+  for(const [elbow,skin] of [[125,'#e8aa7d'],[179,'#f6bc83']]){
+    g.lineCap='square';
+    g.beginPath();
+    g.moveTo(elbow,80);
+    g.lineTo(handX,handY);
+    g.strokeStyle='#653b40';
+    g.lineWidth=13;
+    g.stroke();
+    g.strokeStyle=skin;
+    g.lineWidth=9;
+    g.stroke();
+  }
+  b('#6b4043',handX-6,handY-5,13,11);
+  b('#ffd49c',handX-4,handY-6,9,8);
+  b('#eaa776',handX-4,handY+1,9,3);
+}
+
+function meetFinn() {
+  if(!outdoors || busy || S.dead)return;
+  scr='finn';
+  say('');
+  const used=S.finnDay===S.day;
+  const canEnter=!used && S.bank>=finnEntry;
+  const greeting=used?'“That was our match for today. Come back tomorrow.”':
+    '“Fancy an arm wrestle? Entry is $150. Beat me and I’ll pay you $300.”';
+  M.innerHTML=`<section class="it" aria-labelledby="finn-title">
+    <h2 id="finn-title">FINN</h2>
+    <canvas id="finn-match" width="304" height="125" role="img" aria-label="Finn and your character at an arm-wrestling table"></canvas>
+    <p id="finn-result" role="status">${greeting}</p>
+    <div id="finn-controls">
+      ${used?'':`<p>Get ${finnTarget} taps in ${finnDuration/1000} seconds. One match per game day.</p>
+      <button id="finn-accept" type="button" ${canEnter?'':'disabled'}>ACCEPT · $${finnEntry}</button>
+      ${canEnter?'':'<p class="sm">You need $150 in game cash to enter.</p>'}`}
+    </div>
+    <button id="finn-back" type="button" onclick="enterStreet()">BACK TO STREET</button>
+  </section>`;
+  paintArmWrestle($('#finn-match'));
+  if(canEnter)$('#finn-accept').onclick=startFinnMatch;
+}
+
+function startFinnMatch() {
+  if(scr!=='finn'||busy||S.dead||S.finnDay===S.day||S.bank<finnEntry)return;
+  const run=S;
+  S.bank-=finnEntry;
+  S.finnDay=S.day;
+  hud();
+  const canvas=$('#finn-match');
+  const result=$('#finn-result');
+  const controls=$('#finn-controls');
+  const back=$('#finn-back');
+  back.disabled=true;
+  result.textContent='Go!';
+  controls.innerHTML=`<p id="finn-count">0 / ${finnTarget} taps · ${finnDuration/1000}s</p>
+    <progress id="finn-meter" aria-label="Arm-wrestling taps" max="${finnTarget}" value="0"></progress>
+    <br><button id="finn-tap" type="button" style="touch-action:manipulation;min-width:148px;min-height:56px">TAP!</button>`;
+  const tap=$('#finn-tap');
+  const meter=$('#finn-meter');
+  const count=$('#finn-count');
+  let taps=0;
+  const deadline=performance.now()+finnDuration;
+  const timer=setInterval(update,50);
+  tap.focus();
+  tap.onkeydown=event=>{if(event.repeat&&(event.key==='Enter'||event.key===' '))event.preventDefault()};
+  tap.onclick=()=>{
+    if(performance.now()>=deadline){finish(false);return}
+    taps++;
+    if(taps>=finnTarget){finish(true);return}
+    update();
+  };
+
+  function update(){
+    if(!controls.isConnected||S!==run){clearInterval(timer);return}
+    const left=deadline-performance.now();
+    if(left<=0){finish(false);return}
+    meter.value=taps;
+    count.textContent=taps+' / '+finnTarget+' taps · '+(left/1000).toFixed(1)+'s';
+    paintArmWrestle(canvas,Math.max(-.65,Math.min(.75,taps/finnTarget-(1-left/finnDuration)*.7)));
+  }
+
+  function finish(won){
+    clearInterval(timer);
+    if(!controls.isConnected||S!==run||tap.disabled)return;
+    tap.disabled=true;
+    if(won){
+      S.bank+=finnEntry*2;
+      hud();
+    }
+    result.textContent=won?'You beat Finn! He paid you $300.':'Finn won. You lost the $150 entry fee.';
+    paintArmWrestle(canvas,won?1:-1);
+    controls.textContent=taps+' / '+finnTarget+' taps';
+    back.disabled=false;
+    back.focus();
+  }
+}
+
+const andrianStartX=584;
+const andrianStation={n:'ANDRIAN',x:andrianStartX,y:231,w:52,h:52,nb:1,f:meetAndrian};
+let andrianWalk=0;
+let andrianDirection=0;
+
+function moveAndrian(dt) {
+  if(!S.andrianHelped){
+    andrianWalk=0;
+    andrianDirection=0;
+    andrianStation.x=andrianStartX;
+    return;
+  }
+  andrianWalk=(andrianWalk+dt)%6;
+  const westbound=andrianWalk<3;
+  const distance=westbound?andrianWalk:6-andrianWalk;
+  andrianStation.x=Math.round(andrianStartX-distance*32);
+  andrianDirection=westbound?2:3;
+  if(go===andrianStation)tg={x:andrianStation.x,y:andrianStation.y+26};
+}
+
+function drawAndrianWave(g,x,y,time) {
+  g.save();
+  g.translate(x+13,y-2);
+  g.rotate(.13+Math.sin(time/145)*.21);
+  PXR(g,'#5a3d4c',-2,-41,4,45);
+  PXR(g,'#f2c87b',-1,-41,2,43);
+  paintMacedonianFlag(g,2,-40,.15);
+  PXR(g,'#f3c49c',-3,-6,6,5);
+  g.restore();
+}
+const andrianClothes={h:'#463145',s:'#52768b',p:'#3a3d5a'};
+const andrianGift=10;
+
+function paintMacedonianFlag(g,x,y,scale=.7) {
+  g.save();
+  g.translate(x,y);
+  g.scale(scale,scale);
+  PXR(g,'#d20000',0,0,200,100);
+  const rays=[
+    [[90,0],[110,0],[100,50]],
+    [[200,0],[200,14],[100,50]],
+    [[200,44],[200,56],[100,50]],
+    [[200,86],[200,100],[100,50]],
+    [[110,100],[90,100],[100,50]],
+    [[0,100],[0,86],[100,50]],
+    [[0,56],[0,44],[100,50]],
+    [[0,14],[0,0],[100,50]]
+  ];
+  for(const ray of rays)racePolygon(g,'#ffe600',ray);
+  for(const [radius,color] of [[18,'#d20000'],[14,'#ffe600']]){
+    g.beginPath();
+    g.arc(100,50,radius,0,Math.PI*2);
+    g.fillStyle=color;
+    g.fill();
+  }
+  g.restore();
+}
+
+function meetAndrian() {
+  if(!outdoors||busy||S.dead)return;
+  scr='andrian';
+  say('');
+  const helped=S.andrianHelped;
+  M.innerHTML=`<section class="it" aria-labelledby="andrian-name">
+    <h2 id="andrian-name">ANDRIAN</h2>
+    <canvas id="andrian-scene" width="304" height="122" role="img"
+      aria-label="${helped?'Andrian showing the red and gold flag of North Macedonia':'Andrian by the roadside'}"></canvas>
+    <p role="status">${helped?'“Thank you. I’m from North Macedonia. I’ll take our flag for a walk down the road.”':
+      '“Hi, I’m Andrian. I don’t have a place to stay right now. Could you spare $10?”'}</p>
+    ${helped?'':`<button type="button" id="help-andrian" ${S.bank<andrianGift?'disabled':''}>GIVE $${andrianGift}</button>
+      ${S.bank<andrianGift?'<p class="sm">You’re short on game cash.</p>':''}`}
+    <button type="button" onclick="enterStreet()">BACK TO STREET</button>
+  </section>`;
+  const g=$('#andrian-scene').getContext('2d');
+  PXR(g,'#79ba75',0,0,304,75);
+  PXR(g,'#4c9067',0,0,304,16);
+  for(let x=5;x<304;x+=17){
+    PXR(g,'#66a966',x,24+(x*7)%44,8,2);
+  }
+  PXR(g,'#e4bb75',0,75,304,47);
+  PXR(g,'#ffe3a0',0,76,304,5);
+  for(let x=3;x<304;x+=24)PXR(g,'#cda267',x,93+x%14,11,2);
+  sprO(g,helped?68:152,95,0,2,andrianClothes,2);
+  if(helped){
+    PXR(g,'#623e4c',106,23,5,81);
+    PXR(g,'#f0b16d',107,23,2,81);
+    paintMacedonianFlag(g,111,26);
+  }
+  const gift=$('#help-andrian');
+  if(gift)gift.onclick=()=>{
+    if(scr!=='andrian'||S.andrianHelped||S.bank<andrianGift)return;
+    S.bank-=andrianGift;
+    S.andrianHelped=true;
+    hud();
+    meetAndrian();
+  };
+}
+
 let outdoors = false;
 const destinations = [
   {n:'CASINO', x:320, y:306, w:160, h:88, f:enterCasino},
   {n:'CLOTHING SHOP', x:146, y:112, w:156, h:80, f:clothingShop},
   {n:'RACECOURSE', x:495, y:112, w:158, h:80, f:racecourse},
   {n:'SODA BAR', x:132, y:306, w:132, h:88, f:sodaBar},
-  {n:'HOME',x:320,y:103,w:110,h:76,f:enterHome}
+  {n:'HOME',x:320,y:103,w:110,h:76,f:enterHome},
+  finnStation,
+  andrianStation
 ];
 const stations = () => atHome ? homeStations : outdoors ? destinations : VIP ? vipStations : ST;
 
@@ -986,8 +1485,9 @@ function sodaBar() {
   scr = 'sodaBar';
   say('');
   M.innerHTML = `<h2>SODA BAR</h2>
-    <canvas id="soda-counter" width="320" height="120" role="img" aria-label="Pixel-art soda counter with three stools"></canvas>
-    <p id="soda-order" role="status">Sodas are free. Each boost lasts one minute, and a new drink replaces the active boost.</p>
+    <canvas id="soda-counter" width="320" height="120" role="img" aria-label="Elias, a brown-haired bartender, behind the soda counter"></canvas>
+    <p id="soda-order" role="status">Elias: “What can I get you?”</p>
+    <p class="sm">Sodas are free. Boosts last one minute. A new drink replaces the active boost.</p>
     <div>${sodaMenu.map((drink,index) =>
       `<button type="button" data-soda="${index}">${drink.name}<br><small>${drink.description}</small></button>`).join('')}</div>
     <button onclick="enterStreet()">BACK TO STREET</button>`;
@@ -1013,28 +1513,34 @@ function sodaBar() {
         box((x/16+y/8)%2?'#e3cba2':'#cda980',x,y,16,8);
       }
     }
-    box('#374553',99,13,122,33);
-    box('#ece0b9',101,15,118,28);
+    box('#374553',99,11,122,20);
+    box('#ece0b9',101,13,118,16);
     g.font='bold 12px monospace';
     g.textAlign='center';
     g.fillStyle='#41495a';
-    g.fillText('SODA FOUNTAIN',160,33);
+    g.fillText('SODA FOUNTAIN',160,25);
     for(const x of [35,248]) {
       box('#364353',x,19,36,33);
       box('#a9c7bf',x+2,21,32,29);
       box('#d4dfc9',x+5,24,12,8);
       box('#657b83',x+17,21,2,29);
     }
+    sprO(g,160,69,0,2,{h:'#754729',s:'#315a56',p:'#344052',tie:'#b05c68'});
+    box('#a56a3b',154,35,9,2);
     box('#674749',18,64,284,25);
     box('#945e55',21,70,278,17);
     box('#e1b379',17,61,286,6);
     box('#f4cb8b',17,61,286,2);
-    [94,160,226].forEach((x,index) => {
-      glass(x-6,45,sodaMenu[index].color);
+    box('#473b49',140,70,40,11);
+    g.font='bold 8px monospace';
+    g.fillStyle='#f4dfad';
+    g.fillText('ELIAS',160,78);
+    [94,115,226].forEach((x,index) => glass(x-6,45,sodaMenu[index].color));
+    for(const x of [94,160,226]) {
       box('#694f52',x-7,94,14,15);
       box('#a65464',x-12,90,24,9);
       box('#d77a87',x-10,90,20,3);
-    });
+    }
     if(served) glass(273,45,served.color);
   }
   drawCounter();
@@ -1045,7 +1551,7 @@ function sodaBar() {
       S.sodaBoost = {index, until:Date.now()+sodaDuration};
       sv();
       drawCounter(drink);
-      $('#soda-order').textContent = drink.name+' served. '+drink.description+' for 60 seconds.';
+      $('#soda-order').textContent = 'Elias serves '+drink.name+'. '+drink.description+' for 60 seconds.';
     };
   });
 }
